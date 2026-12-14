@@ -1,0 +1,30 @@
+# GitHub Actions CI quality gate for post-trained open models using the Tensorant CLI.
+# Docs: https://tensorant.io/docs/cli/automation
+name: Model Quality Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_id:
+        description: "Baseline evaluation ID"
+        required: true
+      tuned_id:
+        description: "Tuned adapter evaluation ID"
+        required: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Tensorant CLI
+        run: curl -fsSL https://tensorant.io/install.sh | bash
+      - name: Enforce statistical evaluation gate
+        env:
+          TENSORANT_TOKEN: ${{ secrets.TENSORANT_TOKEN }}
+        run: |
+          ~/.local/bin/tensorant evaluations compare \
+            "${{ inputs.baseline_id }}" \
+            "${{ inputs.tuned_id }}" \
+            --min-delta 0.01 \
+            --require-confidence \
+            --json
